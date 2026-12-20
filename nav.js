@@ -4,10 +4,16 @@
 // ---------- Route service (swap this function to use another provider) ----------
 // Returns { path: [[lon, lat]...], turns: [{ at, text }], seconds }, "at" being metres along the path.
 export async function fetchRoute(from, to, walking) {
-  const url = `https://routing.openstreetmap.de/routed-${walking ? 'foot' : 'car'}/route/v1/driving/` +
-    `${from.lon.toFixed(6)},${from.lat.toFixed(6)};${to.lon.toFixed(6)},${to.lat.toFixed(6)}` +
+  const way = `${from.lon.toFixed(6)},${from.lat.toFixed(6)};${to.lon.toFixed(6)},${to.lat.toFixed(6)}` +
     '?overview=false&steps=true&geometries=geojson';
-  const reply = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  const servers = [`https://routing.openstreetmap.de/routed-${walking ? 'foot' : 'car'}`];
+  if (!walking) servers.push('https://router.project-osrm.org');  // backup, has car routes only
+  let reply;
+  for (const server of servers) {
+    reply = await fetch(`${server}/route/v1/driving/${way}`, { signal: AbortSignal.timeout(12000) }).catch(() => null);
+    if (reply && (reply.ok || reply.status === 400)) break;  // 400: it answered, there is no route
+  }
+  if (!reply || reply.status >= 500) throw new Error('The directions service did not answer. Try again in a minute.');
   if (!reply.ok) throw new Error(reply.status === 429 ? 'Route service is busy, try again soon' : 'No route found');
   const data = await reply.json();
   if (data.code !== 'Ok' || !data.routes?.length) throw new Error('No route found');

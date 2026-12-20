@@ -1,7 +1,7 @@
 import { Board } from './board.js?v=2';
 import { MapView } from './map.js?v=2';
-import { Tracker, boardText, distanceText, fetchRoute, timeText } from './nav.js?v=3';
-import { searchPlaces } from './search.js?v=3';
+import { Tracker, boardText, distanceText, fetchRoute, timeText } from './nav.js?v=4';
+import { searchPlaces } from './search.js?v=4';
 
 const $ = id => document.getElementById(id);
 const note = text => { $('note').textContent = text; };

@@ -8,7 +8,9 @@ const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCas
 const words = s => plain(s).match(/[\p{L}\p{N}]+/gu) || [];
 
 async function ask(url) {
-  const reply = await fetch(url, { signal: AbortSignal.timeout(12000) });
+  let reply;
+  try { reply = await fetch(url, { signal: AbortSignal.timeout(8000) }); }
+  catch { throw new Error(`The search service ${url.hostname} did not answer. Try again in a minute, or tap the place on the map.`); }
   if (!reply.ok) throw new Error('Search is busy, try again in a minute');
   return reply.json();
 }
@@ -136,6 +138,13 @@ export function otherWords(text) {
   return [...new Set(out.map(s => s.replace(/\s+/g, ' ').trim()))].filter(s => s.length > 2 && s !== text).slice(0, 3);
 }
 
+// One service is enough. Never guesses: a wrong town would mean a wrong destination.
+async function findTown(name, near) {
+  const town = (await nominatim(name, near).catch(() => []))[0] || (await photon(name, near).catch(() => []))[0];
+  if (!town) throw new Error(`Could not look up "${name}". Check the spelling, or try again in a minute.`);
+  return town;
+}
+
 export async function searchPlaces(text, near) {
   const point = readCoordinates(text);
   if (point) return [{ name: 'This spot', detail: `${point.lat.toFixed(5)}, ${point.lon.toFixed(5)}`, ...point }];
@@ -144,7 +153,7 @@ export async function searchPlaces(text, near) {
   const plus = findPlusCode(text);
   if (plus) {
     let town = near;
-    if (plus.code.indexOf('+') < 8 && plus.rest) town = (await nominatim(plus.rest, near).catch(() => []))[0] || (await photon(plus.rest, near))[0];
+    if (plus.code.indexOf('+') < 8 && plus.rest) town = await findTown(plus.rest, near);
     if (!town && plus.code.indexOf('+') < 8) throw new Error('Add the town after the Plus Code, like XHGV+2Q Bengaluru');
     return [{ name: plus.rest || plus.code, detail: 'Plus Code ' + plus.code, ...plusCodePlace(plus.code, town) }];
   }
@@ -156,6 +165,6 @@ export async function searchPlaces(text, near) {
       places = places.concat(more.map(p => ({ ...p, guess: true })));
       if (complete(text, more)) break;
     }
-  if (!places.length && replies.every(r => r.status === 'rejected')) throw replies[0].reason;
+  if (!places.length && replies.every(r => r.status === 'rejected')) throw replies[1].reason;
   return rank(text, places, near);
 }
