@@ -1,5 +1,6 @@
-import { Board } from './board.js';
-import { Tracker, boardText, distanceText, fetchRoute, searchPlaces, timeText } from './nav.js';
+import { Board } from './board.js?v=2';
+import { MapView } from './map.js?v=2';
+import { Tracker, boardText, distanceText, fetchRoute, searchPlaces, timeText } from './nav.js?v=2';
 
 const $ = id => document.getElementById(id);
 const note = text => { $('note').textContent = text; };
@@ -16,8 +17,25 @@ $('connect').onclick = async () => {
   }
 };
 
+// ---------- Map ----------
+const map = new MapView($('map'), pickOnMap, on => { $('recenter').hidden = on; });
+$('recenter').onclick = () => map.follow(true);
+
+// Tapping the map offers that spot as a destination, for when search finds the wrong place.
+function pickOnMap(p) {
+  if (trip) return;
+  map.destination(p);
+  note('');
+  showPlaces([{ ...p, name: 'Go to the spot I tapped', detail: `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}` }]);
+}
+
+function showPosition(p, demo) {
+  map.position(p);
+  $('where').textContent = demo ? 'Blue dot: simulated position (demo)' : `Blue dot: your position, accurate to about ${Math.round(p.accuracy)} m`;
+}
+
 // ---------- GPS ----------
-let here = null, watch = null, hereWaiters = [];
+let here = null, watch = null, hereWaiters = [], trip = null;
 
 function startGps() {
   if (watch !== null) return;
@@ -26,6 +44,7 @@ function startGps() {
     here = { lat: c.latitude, lon: c.longitude, accuracy: c.accuracy, time: Date.now(),
              speed: Number.isFinite(c.speed) && c.speed >= 0 ? c.speed : null };
     if (here.accuracy < 100) hereWaiters.splice(0).forEach(w => w.resolve(here));
+    if (!trip?.demo) showPosition(here);
     if (trip && !trip.demo) onFix(here);
   }, e => {
     const text = e.code === 1 ? 'Allow location for Bluefy in iPhone Settings' : 'Waiting for GPS';
@@ -61,7 +80,12 @@ $('search').onsubmit = async event => {
     const places = await searchPlaces(text, here);
     if (id !== searchId) return;
     note(places.length ? '' : 'Nothing found. Try adding the area or city.');
-    $('results').replaceChildren(...places.map(place => {
+    showPlaces(places);
+  } catch (e) { if (id === searchId) note(readable(e)); }
+};
+
+function showPlaces(places) {
+  $('results').replaceChildren(...places.map(place => {
       const li = document.createElement('li'), button = document.createElement('button');
       const detail = document.createElement('small');
       button.type = 'button';
@@ -72,19 +96,18 @@ $('search').onsubmit = async event => {
       li.append(button);
       return li;
     }));
-  } catch (e) { if (id === searchId) note(readable(e)); }
-};
+}
 
 const readable = e => e.name === 'TimeoutError' || e instanceof TypeError ? 'No reply. Check your internet connection.' : e.message;
 
 // ---------- Trip ----------
-let trip = null;
-
 async function startTrip(place) {
   const mode = document.querySelector('input[name=mode]:checked').value;
   const mine = trip = { place, mode, demo: $('demo').checked, tracker: null, routing: false, lastRequest: 0, timers: [] };
   $('plan').hidden = true;
-  $('trip').hidden = false;
+  $('trip').hidden = $('end').hidden = false;
+  map.destination(place);
+  map.follow(true);
   $('badge').hidden = !mine.demo;
   $('metres').textContent = '--';
   $('text').textContent = 'Finding your position';
@@ -113,6 +136,8 @@ async function route(t, from) {
     const found = await fetchRoute(from, t.place, t.mode === 'foot');
     t.route = found;
     t.tracker = new Tracker(found);
+    t.turnShown = null;
+    if (trip === t) map.route(found.path);
   } finally { t.routing = false; }
 }
 
@@ -120,6 +145,7 @@ function onFix(fix) {
   const t = trip;
   if (!t?.tracker || t.arrived || fix.accuracy > 100) return;
   t.lastFix = Date.now();
+  if (t.demo) showPosition(fix, true);
   const { needsReroute, arrived } = t.tracker.fix(fix, t.lastFix);
   if (arrived) {
     t.arrived = true;
@@ -145,6 +171,7 @@ function draw(t) {
   }
   if (t.lost) { t.lost = false; note(''); }
   const s = t.tracker.now(Date.now());
+  if (t.turnShown !== s.at) map.turn(t.turnShown = s.at);
   $('metres').textContent = distanceText(s.metres);
   $('text').textContent = s.text;
   $('left').textContent = `Trip left: ${distanceText(s.left)}, ${timeText(s.seconds)}`;
@@ -174,7 +201,11 @@ function endTrip() {
   trip?.timers.forEach(clearInterval);
   trip = null;
   board.send('');  // clears the board
-  $('trip').hidden = true;
+  $('trip').hidden = $('end').hidden = true;
+  map.route(null);
+  map.destination(null);
+  map.follow(true);
+  if (here) showPosition(here);
   $('plan').hidden = false;
   note('');
 }
@@ -186,3 +217,5 @@ async function keepScreenOn() {
   catch { note('Set Auto-Lock to Never in iPhone Settings > Display, or the screen may turn off.'); }
 }
 document.addEventListener('visibilitychange', () => { if (trip && document.visibilityState === 'visible') keepScreenOn(); });
+
+startGps();  // so the map shows where you are straight away

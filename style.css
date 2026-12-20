@@ -24,9 +24,13 @@ input[type=search] { flex: 1; min-width: 0; font: inherit; min-height: 48px; pad
 #results small { display: block; color: #aaa; font-weight: 400; }
 .small { font-size: 14px; color: #aaa; }
 .small a { color: #64d2ff; }
-#trip { text-align: center; padding-top: 14px; }
+#trip { text-align: center; gap: 6px; }
 #badge { color: #ffd60a; font-weight: 600; }
-#metres { font-size: 76px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
-#text { font-size: 24px; font-weight: 600; min-height: 68px; }
+#metres { font-size: 64px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#text { font-size: 24px; font-weight: 600; min-height: 34px; }
 #left { color: #ccc; }
-#end { background: #c62f26; }
+#end { background: #c62f26; width: 100%; margin: 4px 0 12px; }
+#mapbox { position: relative; margin: 14px 0 8px; }
+#map { height: 44vh; min-height: 260px; border-radius: 14px; background: #1c1c1e; color: #aaa; overflow: hidden; z-index: 0; }
+#recenter { position: absolute; right: 10px; top: 10px; min-height: 44px; background: #0a84ff; box-shadow: 0 2px 8px #0008; }
+main > .small { margin-bottom: 10px; }

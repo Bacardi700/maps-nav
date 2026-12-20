@@ -78,7 +78,8 @@ export function readRoute(route) {
   let length = 0;
   for (const step of route.legs.flatMap(l => l.steps)) {
     const text = instruction(step);
-    if (text) turns.push({ at: length, text });
+    const [lon, lat] = step.geometry.coordinates[0];
+    if (text) turns.push({ at: length, text, lon, lat });
     for (const c of step.geometry.coordinates) {
       const last = path.at(-1);
       const d = last ? metresBetween({ lon: last[0], lat: last[1] }, { lon: c[0], lat: c[1] }) : 0;
@@ -167,7 +168,7 @@ export class Tracker {
     if (turn < 0) turn = this.turns.length - 1;
     const next = this.turns[turn];
     const left = Math.max(0, this.length - at);
-    return { turn, text: next.text, metres: Math.max(0, next.at - at), left, seconds: this.seconds * left / this.length };
+    return { turn, at: next, text: next.text, metres: Math.max(0, next.at - at), left, seconds: this.seconds * left / this.length };
   }
 }
 

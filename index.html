@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Maps Nav</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main>
@@ -26,9 +26,6 @@
     </div>
     <label class="demo"><input type="checkbox" id="demo"> Demo: simulate the trip without moving</label>
     <ul id="results"></ul>
-    <p class="small">Searches, your start point and destination are sent to OpenStreetMap-based services
-      (Photon and FOSSGIS) to find places and routes. Routes have no live traffic. Map data
-      © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>
   </section>
 
   <section id="trip" hidden>
@@ -37,10 +34,19 @@
     <p id="text"></p>
     <p id="left"></p>
     <p id="to" class="small"></p>
-    <button id="end">End trip</button>
-    <p class="small">Keep this page open with the screen on. Set up your trip before you drive.</p>
   </section>
+
+  <div id="mapbox">
+    <div id="map"></div>
+    <button id="recenter" type="button" hidden>Show my position</button>
+  </div>
+  <p id="where" class="small">Blue dot: waiting for your position</p>
+  <button id="end" hidden>End trip</button>
+  <p class="small">Keep this page open with the screen on. Set up your trip before you drive.</p>
+  <p class="small">Searches, your start point and destination, and the map area you view are sent to
+    OpenStreetMap-based services (Photon, FOSSGIS and OpenStreetMap). Routes have no live traffic. Map data
+    © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>
 </main>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>
