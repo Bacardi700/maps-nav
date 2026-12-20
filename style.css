@@ -1,0 +1,32 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: #000; color: #fff; font: 17px/1.4 -apple-system, system-ui, sans-serif; }
+main { max-width: 460px; margin: auto; padding: 18px; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+header, form, .row { display: flex; gap: 10px; align-items: center; }
+header { justify-content: space-between; }
+h1 { font-size: 22px; margin: 0; }
+section { display: grid; gap: 14px; }
+p { margin: 0; overflow-wrap: anywhere; }
+#note { min-height: 24px; margin: 10px 0; color: #ffd60a; }
+button { font: inherit; font-weight: 600; min-height: 48px; padding: 0 18px; border: 0; border-radius: 12px; background: #0a84ff; color: #fff; }
+.pill { min-height: 44px; border-radius: 22px; background: #333; }
+.pill.on { background: #1f7a37; }
+input[type=search] { flex: 1; min-width: 0; font: inherit; min-height: 48px; padding: 0 14px; border: 1px solid #555; border-radius: 12px; background: #1c1c1e; color: #fff; }
+.row label { flex: 1; }
+.row input { position: absolute; opacity: 0; }
+.row span { display: block; text-align: center; padding: 11px; border-radius: 12px; background: #1c1c1e; }
+.row input:checked + span { background: #444; font-weight: 600; }
+.row input:focus-visible + span, button:focus-visible, a:focus-visible { outline: 3px solid #64d2ff; outline-offset: 2px; }
+.demo { display: flex; gap: 10px; align-items: center; min-height: 44px; }
+.demo input { width: 22px; height: 22px; }
+#results { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+#results button { width: 100%; padding: 12px 14px; text-align: left; background: #1c1c1e; }
+#results small { display: block; color: #aaa; font-weight: 400; }
+.small { font-size: 14px; color: #aaa; }
+.small a { color: #64d2ff; }
+#trip { text-align: center; padding-top: 14px; }
+#badge { color: #ffd60a; font-weight: 600; }
+#metres { font-size: 76px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#text { font-size: 24px; font-weight: 600; min-height: 68px; }
+#left { color: #ccc; }
+#end { background: #c62f26; }

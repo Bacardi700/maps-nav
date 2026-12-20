@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Maps Nav</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Maps Nav</h1>
+    <button id="connect" class="pill">Connect board</button>
+  </header>
+  <p id="note" role="status"></p>
+
+  <section id="plan">
+    <form id="search">
+      <input id="query" type="search" placeholder="Where to?" aria-label="Destination" autocomplete="off" enterkeyhint="search">
+      <button>Search</button>
+    </form>
+    <div class="row" role="radiogroup" aria-label="Travel by">
+      <label><input type="radio" name="mode" value="car" checked><span>Drive</span></label>
+      <label><input type="radio" name="mode" value="foot"><span>Walk</span></label>
+    </div>
+    <label class="demo"><input type="checkbox" id="demo"> Demo: simulate the trip without moving</label>
+    <ul id="results"></ul>
+    <p class="small">Searches, your start point and destination are sent to OpenStreetMap-based services
+      (Photon and FOSSGIS) to find places and routes. Routes have no live traffic. Map data
+      © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>
+  </section>
+
+  <section id="trip" hidden>
+    <p id="badge" hidden>Demo</p>
+    <div id="metres">--</div>
+    <p id="text"></p>
+    <p id="left"></p>
+    <p id="to" class="small"></p>
+    <button id="end">End trip</button>
+    <p class="small">Keep this page open with the screen on. Set up your trip before you drive.</p>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
