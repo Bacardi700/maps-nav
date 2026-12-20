@@ -14,26 +14,6 @@ export async function fetchRoute(from, to, walking) {
   return readRoute(data.routes[0]);
 }
 
-export async function searchPlaces(text, near) {
-  const url = new URL('https://photon.komoot.io/api/');
-  url.searchParams.set('q', text);
-  url.searchParams.set('limit', '8');
-  url.searchParams.set('lang', 'en');
-  if (near) {  // rounded to about 1 km: enough to rank nearby places first
-    url.searchParams.set('lat', near.lat.toFixed(2));
-    url.searchParams.set('lon', near.lon.toFixed(2));
-  }
-  const reply = await fetch(url, { signal: AbortSignal.timeout(15000) });
-  if (!reply.ok) throw new Error('Search is unavailable, try again soon');
-  return (await reply.json()).features.map(f => {
-    const p = f.properties;
-    const street = [p.housenumber, p.street].filter(Boolean).join(' ');
-    const name = p.name || street || p.city || 'Unnamed place';
-    const detail = [...new Set([street, p.district, p.city, p.state])].filter(x => x && x !== name).join(', ');
-    return { name, detail, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] };
-  });
-}
-
 // ---------- Wording: must match what nav_parse.h on the board understands ----------
 const ORDINAL = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
 

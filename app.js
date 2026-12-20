@@ -1,6 +1,7 @@
 import { Board } from './board.js?v=2';
 import { MapView } from './map.js?v=2';
-import { Tracker, boardText, distanceText, fetchRoute, searchPlaces, timeText } from './nav.js?v=2';
+import { Tracker, boardText, distanceText, fetchRoute, timeText } from './nav.js?v=3';
+import { searchPlaces } from './search.js?v=3';
 
 const $ = id => document.getElementById(id);
 const note = text => { $('note').textContent = text; };
@@ -79,7 +80,7 @@ $('search').onsubmit = async event => {
   try {
     const places = await searchPlaces(text, here);
     if (id !== searchId) return;
-    note(places.length ? '' : 'Nothing found. Try adding the area or city.');
+    note(places.length ? '' : 'Nothing found. Try the area or city, paste a Plus Code from Google Maps, or tap the map.');
     showPlaces(places);
   } catch (e) { if (id === searchId) note(readable(e)); }
 };
@@ -90,7 +91,7 @@ function showPlaces(places) {
       const detail = document.createElement('small');
       button.type = 'button';
       button.textContent = place.name;
-      detail.textContent = place.detail;
+      detail.textContent = [place.kind && !/^(yes|unclassified)$/.test(place.kind) ? place.kind.replace(/_/g, ' ') : '', place.detail].filter(Boolean).join(' · ');
       button.append(detail);
       button.onclick = () => startTrip(place);
       li.append(button);
