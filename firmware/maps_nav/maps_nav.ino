@@ -368,7 +368,7 @@ static void showStep(const String &title, const String &subtitle, const String &
   else if (!arrivedAt) arrivedAt = millis() | 1;
   if (arrivedDone()) return;  // seen for long enough, the clock is back
   if (s.turn != Turn::UNKNOWN) drawNav(s);
-  else displayText(0x07E0, "Maps", String(navAscii((title + "\n" + subtitle + "\n" + message).c_str()).c_str()));
+  else displayText(look.green, "Maps", String(navAscii((title + "\n" + subtitle + "\n" + message).c_str()).c_str()));
 }
 
 // Message: "distance\ninstruction\ntrip summary", or empty to clear the screen.
@@ -435,6 +435,16 @@ static void handleSerial() {
       playing = true;
       newSong();
     }
+    if (line.startsWith("roll") && clockUp) {  // "roll" plays the minute change, "roll 50" stops half way
+      time_t now = phoneTime(), then = now - 60;
+      struct tm a, b;
+      localtime_r(&then, &a);
+      localtime_r(&now, &b);
+      if (line.length() > 5) { drawDigits(layOut(a), layOut(b), line.substring(5).toInt() / 100.f, shiftX, shiftY); lcdShow(); }
+      else rollClock(a, b);
+    }
+    if (line.startsWith("look ")) lookPick = line == "look day" ? Pick::DAY : line == "look night" ? Pick::NIGHT : Pick::AUTO;  // or "look auto"
+    if (line == "sun") Serial.printf("[look] sunrise %d:%02d, sunset %d:%02d\n", sunUp / 60, sunUp % 60, sunDown / 60, sunDown % 60);
     if (line == "musicoff") { playing = false; stoppedAt = millis() | 1; }
     if (line == "clearlog") Serial.println(LittleFS.remove("/nav.log") ? "[log] erased" : "[log] already empty");
     if (line == "testlog") record("test", "200 m", "", "Turn left onto MG Road");
@@ -521,7 +531,7 @@ void setup() {
   prefs.begin("mapsnav");
   if (prefs.isKey("weather")) { setWeather(prefs.getString("weather")); weatherAt = prefs.getLong("weatherAt", 0); }
   drawWelcome();
-  setLight(LIGHT_IDLE, true);
+  setLight(lightIdle(), true);
   notifQ = xQueueCreate(32, sizeof(NotifEvent));
   dataQ = xQueueCreate(8, sizeof(DataChunk));
   appQ = xQueueCreate(1, sizeof(DataChunk));
@@ -586,6 +596,13 @@ void loop() {
     readTime(conn);
   }
   bool trip = onTrip();
+  if (isDay() != dayLook && (trip || !welcoming())) {  // everything is drawn again in the other look
+    useDay(!dayLook);
+    Serial.printf("[look] %s\n", dayLook ? "day" : "night");
+    alert.drawn = false;
+    shown = -1;
+    if (trip && !alert.on && lastStep.turn != Turn::UNKNOWN) drawNav(lastStep);
+  }
   static bool wasTrip = false;
   if (trip != wasTrip) { alert.drawn = false; shown = -1; }
   static bool wasSong = false;  // the song row comes and goes by itself
@@ -616,7 +633,16 @@ void loop() {
   static bool wasPlaying = false;
   if (trip || alert.on || playing != wasPlaying) lastBusy = millis();
   wasPlaying = playing;
-  setLight(trip || alert.on ? LIGHT_TRIP : millis() - lastBusy < 300000 ? LIGHT_IDLE : LIGHT_REST);
+  static bool hot = false;
+  static uint32_t felt = 0;
+  if (millis() - felt > 5000) {
+    felt = millis();
+    float c = temperatureRead();
+    if (c > HOT_C && !hot) Serial.println("[lcd] hot, dimming the light");
+    hot = c > (hot ? COOL_C : HOT_C);
+  }
+  uint8_t light = trip || alert.on ? lightTrip() : millis() - lastBusy < 300000 ? lightIdle() : lightRest();
+  setLight(hot ? min(light, (uint8_t)80) : light);
 
   while (xQueueReceive(dataQ, &c, 0) == pdTRUE) handleData(c);
   if (busy && millis() - requestedAt > 2000) busy = false;  // dismissed before we could read it
@@ -636,6 +662,7 @@ void loop() {
   }
 
   slideText();
+  pulseColon();
   handleSerial();
   static bool wasPressed = false;
   bool pressed = digitalRead(9) == LOW;  // BOOT button

@@ -1,10 +1,10 @@
 import { Board } from './board.js?v=2';
 import { MapView } from './map.js?v=2';
-import { Tracker, boardText, distanceText, fetchRoute, timeText } from './nav.js?v=5';
-import { searchPlaces } from './search.js?v=5';
-import { loadPlaces, suggest } from './suggest.js?v=5';
+import { Tracker, boardText, distanceText, fetchRoute, timeText } from './nav.js?v=6';
+import { searchPlaces } from './search.js?v=6';
+import { loadPlaces, suggest } from './suggest.js?v=6';
 
-import { getWeather } from './weather.js?v=5';
+import { getWeather } from './weather.js?v=6';
 
 const $ = id => document.getElementById(id);
 const note = text => { $('note').textContent = text; };
@@ -89,6 +89,7 @@ function currentPlace() {
 let searchId = 0;
 // Shows matches from the built-in list on every letter. Search looks further, online.
 $('query').onfocus = loadPlaces;
+setTimeout(loadPlaces, 1500);  // ready before the first letter
 $('query').oninput = async () => {
   searchId++;  // an online search still running is no longer wanted
   if ($('note').textContent === 'Searching') note('');

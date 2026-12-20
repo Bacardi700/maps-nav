@@ -1,10 +1,10 @@
 // Suggestions while typing, from a list of South India places kept with this page (places.txt,
 // made by tools/make_places.py). Nothing typed leaves the phone until Search is pressed.
-import { plain } from './search.js?v=5';
+import { plain } from './search.js?v=6';
 
 let list = null, loading = null;
 export function loadPlaces() {
-  loading ??= fetch('places.txt?v=5').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(readPlaces)
+  loading ??= fetch('places.txt?v=6').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(readPlaces)
     .catch(() => { loading = null; });  // tries again on the next letter
   return loading;
 }

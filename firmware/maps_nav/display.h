@@ -17,10 +17,26 @@ static const uint16_t LCD_W = 320, LCD_H = 172, LCD_Y_OFFSET = 34;
 static GFXcanvas16 canvas(LCD_W, LCD_H);
 static LcdPins lcd;
 static bool isTouchBoard = false;
+static bool clockUp = false;  // the clock is on screen, see idle_ui.h
 static int laneCount = 0;  // moving lines of text on screen, see nav_ui.h
 
-// Backlight levels, 0-255. It is a large part of the board's heat.
-static const uint8_t LIGHT_TRIP = 150, LIGHT_IDLE = 60, LIGHT_REST = 20;
+// Two looks: cyan and white on black, and dark letters on a light screen for daytime.
+// Set LIGHT_BY_DAY to true to use the light one from sunrise to sunset.
+static const bool LIGHT_BY_DAY = false;
+// ROAD is for shapes, DIM for small text, NAME for street names and dates.
+struct Look { uint16_t bg, text, icon, road, dim, grey, name, green, red; };
+static const Look NIGHT = {0x0000, 0xFFFF, 0x07FF, 0x632C, 0x632C, 0xAD55, 0xFFE0, 0x07E0, 0xFBAE};
+static const Look DAY = {0xF7BD, 0x1082, 0x02B7, 0xB5B6, 0x6B4D, 0x5AEB, 0xB1C0, 0x03A5, 0xC000};
+static const uint16_t WHITE = 0xFFFF;  // on coloured badges, in both looks
+static Look look = NIGHT;
+static bool dayLook = false;  // daytime: a brighter backlight, and the light look if it is on
+static void useDay(bool day) { dayLook = day; look = day && LIGHT_BY_DAY ? DAY : NIGHT; }
+
+// Backlight levels, 0-255, by night and by day. It is a large part of the board's heat.
+static uint8_t lightTrip() { return dayLook ? 230 : 150; }
+static uint8_t lightIdle() { return dayLook ? 110 : 60; }
+static uint8_t lightRest() { return dayLook ? 40 : 20; }
+static const float HOT_C = 62, COOL_C = 56;  // the light is held at 80 from HOT_C until it is back at COOL_C
 
 // Called on every pass of the loop, so the light fades instead of jumping.
 static void setLight(uint8_t level, bool jump = false) {
@@ -158,13 +174,14 @@ static void displayBegin() {
 
 static void displayText(uint16_t color, const char *heading, const String &body) {
   laneCount = 0;
-  canvas.fillScreen(0x0000);
+  clockUp = false;
+  canvas.fillScreen(look.bg);
   canvas.fillRect(0, 0, LCD_W, 8, color);
   canvas.setTextColor(color);
   canvas.setFont(&FreeSansBold12pt7b);
   canvas.setCursor(0, 40);
   canvas.println(heading);
-  canvas.setTextColor(0xFFFF);
+  canvas.setTextColor(look.text);
   canvas.setFont(&FreeSansBold9pt7b);
   canvas.println(body);
   present(heading, From::BOTTOM);

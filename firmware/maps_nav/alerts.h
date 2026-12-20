@@ -71,7 +71,7 @@ static void setAlert(uint32_t uid, uint8_t category, const String &id, const Str
   alert.color = alert.icon == Icon::MISSED ? 0xC000 : a ? a->color : 0x0480;
   if (alert.icon == Icon::CALL) alert.text = "Incoming call";
   if (alert.icon == Icon::MISSED && category == CAT_MISSED_CALL) alert.text = "Missed call";
-  setText(SMOOTH_TEXT, C_TEXT);
+  setText(SMOOTH_TEXT, look.text);
   int width = textWidth(alert.text);
   alert.readMs = width <= LCD_W - 8 ? MESSAGE_MS : constrain(SLIDE_REST + (uint32_t)width * 1000 / SLIDE_SPEED + 2000, MESSAGE_MS, READ_MAX_MS);
 }
@@ -79,15 +79,15 @@ static void setAlert(uint32_t uid, uint8_t category, const String &id, const Str
 static void drawAlert() {
   beginScreen();
   static const char *const SHAPES[] = {"B", "C", "D", "E", "F"};  // same order as Icon
-  for (auto &layer : {std::make_pair("A", alert.color), std::make_pair(SHAPES[(int)alert.icon], C_TEXT)}) {
+  for (auto &layer : {std::make_pair("A", alert.color), std::make_pair(SHAPES[(int)alert.icon], WHITE)}) {
     setText(SMOOTH_ICONS, layer.second);
     drawText(layer.first, 54, 58);
   }
   bool call = alert.icon == Icon::CALL || alert.icon == Icon::MISSED;
-  drawWeather(SMOOTH_SMALL, C_GREY, LCD_W - 6, 18);
-  drawLine(alert.app, SMOOTH_SMALL, C_GREY, 108, 208, 40, false);
-  drawLine(alert.who, SMOOTH_TEXT, C_TEXT, 108, 208, 74, false);
-  drawLine(alert.text, SMOOTH_TEXT, call ? alert.icon == Icon::CALL ? C_GREEN : 0xFBAE : 0xFFE0, 4, LCD_W - 8, 142);
+  drawWeather(SMOOTH_SMALL, look.grey, LCD_W - 6, 18);
+  drawLine(alert.app, SMOOTH_SMALL, look.grey, 108, 208, 40, false);
+  drawLine(alert.who, SMOOTH_TEXT, look.text, 108, 208, 74, false);
+  drawLine(alert.text, SMOOTH_TEXT, call ? alert.icon == Icon::CALL ? look.green : look.red : look.name, 4, LCD_W - 8, 142);
   canvas.setTextWrap(true);
   present("alert|" + String(alert.at), From::TOP);
 }
@@ -97,6 +97,6 @@ static bool drawAlertStrip() {
   if (!alert.on) return false;
   canvas.fillRect(0, 151, LCD_W, LCD_H - 151, alert.color);
   String head = alert.icon == Icon::CALL ? String("Incoming call") : alert.icon == Icon::MISSED ? String("Missed call") : alert.app;
-  drawLine(head + ": " + alert.who, SMOOTH_SMALL, C_TEXT, 4, LCD_W - 8, 167, true, alert.color);
+  drawLine(head + ": " + alert.who, SMOOTH_SMALL, WHITE, 4, LCD_W - 8, 167, true, alert.color);
   return true;
 }

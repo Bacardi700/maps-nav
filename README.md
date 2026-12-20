@@ -11,7 +11,8 @@ Turn-by-turn directions, music, calls and messages from an iPhone on a small ESP
 - **Directions** with large arrows, distance, street name and trip time, counted down from GPS.
 - **Music**: song, artist and album of whatever the iPhone is playing.
 - **Alerts** for calls, Messages, WhatsApp, Outlook and Teams.
-- **Clock and weather** the rest of the time.
+- **Clock and weather** the rest of the time. The digits roll when the minute changes.
+- **Brighter in the daytime**, from sunrise to sunset. An optional light look for the day is in `display.h` (`LIGHT_BY_DAY`).
 
 The screen picks what to show by itself: directions first, then music while it plays, then the clock. Calls and messages drop in on top, or use only the bottom row during a trip.
 
@@ -52,9 +53,11 @@ To be greeted by name, create `firmware/maps_nav/owner.h` containing `#define OW
 
 - Set up your trip before you ride or drive, and follow the road, not the screen.
 - Routes have no live traffic. Map data comes from OpenStreetMap, so some places are missing.
-- Suggestions while typing cover South India only, and so far only cities, towns and neighbourhoods. Online search finds more.
+- Suggestions while typing cover South India only: towns, villages, neighbourhoods and many landmarks. The list is a 1.7 MB download. Online search finds more.
 - The map services are free public servers and are sometimes busy.
 - The screen is landscape with the USB cable on the left. To turn it over, change `turn` in `display.h` from `0xA0` to `0x60`.
+- Sunrise and sunset come with the weather, when the web page is open. Until then daytime is 6:30 AM to 6:30 PM.
+- If the chip goes above 62 °C, the screen dims until it has cooled.
 - The screen fonts have Latin letters only.
 
 ## Privacy
