@@ -4,7 +4,7 @@
 const INDIA = { west: 68, south: 6, east: 98, north: 36 };
 const inIndia = p => p && p.lat > INDIA.south && p.lat < INDIA.north && p.lon > INDIA.west && p.lon < INDIA.east;
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const words = s => plain(s).match(/[\p{L}\p{N}]+/gu) || [];
 
 async function ask(url) {

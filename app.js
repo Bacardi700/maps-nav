@@ -1,15 +1,21 @@
 import { Board } from './board.js?v=2';
 import { MapView } from './map.js?v=2';
-import { Tracker, boardText, distanceText, fetchRoute, timeText } from './nav.js?v=4';
-import { searchPlaces } from './search.js?v=4';
+import { Tracker, boardText, distanceText, fetchRoute, timeText } from './nav.js?v=5';
+import { searchPlaces } from './search.js?v=5';
+import { loadPlaces, suggest } from './suggest.js?v=5';
+
+import { getWeather } from './weather.js?v=5';
 
 const $ = id => document.getElementById(id);
 const note = text => { $('note').textContent = text; };
 const DEMO_SPEED = { car: 12, foot: 1.4 };  // metres per second
 
+let connected = false;
 const board = new Board((on, text) => {
   $('connect').textContent = text;
   $('connect').classList.toggle('on', on);
+  connected = on;
+  if (on) sendWeather();
 });
 $('connect').onclick = async () => {
   try { note(''); await board.choose(); } catch (e) {
@@ -17,6 +23,16 @@ $('connect').onclick = async () => {
     if (e.name !== 'NotFoundError') note(e.message || String(e));  // NotFoundError: the list was closed
   }
 };
+
+// Shown on every board screen. During a trip the directions are sent again right after.
+async function sendWeather() {
+  if (!connected || !here) return;
+  const text = await getWeather(here).catch(() => '');
+  if (!text || !connected) return;
+  board.send(text);
+  if (trip) setTimeout(() => { if (trip) trip.sentAt = 0; }, 300);
+}
+setInterval(sendWeather, 30 * 60000);
 
 // ---------- Map ----------
 const map = new MapView($('map'), pickOnMap, on => { $('recenter').hidden = on; });
@@ -42,8 +58,10 @@ function startGps() {
   if (watch !== null) return;
   if (!navigator.geolocation) { note('This browser has no location support'); return; }
   watch = navigator.geolocation.watchPosition(({ coords: c }) => {
+    const first = !here;
     here = { lat: c.latitude, lon: c.longitude, accuracy: c.accuracy, time: Date.now(),
              speed: Number.isFinite(c.speed) && c.speed >= 0 ? c.speed : null };
+    if (first) sendWeather();
     if (here.accuracy < 100) hereWaiters.splice(0).forEach(w => w.resolve(here));
     if (!trip?.demo) showPosition(here);
     if (trip && !trip.demo) onFix(here);
@@ -69,6 +87,26 @@ function currentPlace() {
 
 // ---------- Search ----------
 let searchId = 0;
+// Shows matches from the built-in list on every letter. Search looks further, online.
+$('query').onfocus = loadPlaces;
+$('query').oninput = async () => {
+  searchId++;  // an online search still running is no longer wanted
+  if ($('note').textContent === 'Searching') note('');
+  await loadPlaces();
+  const text = $('query').value.trim(), places = suggest(text, here);
+  showPlaces(places);
+  if (text.length > 1) $('results').append(moreButton());
+};
+const merge = (a, b) => [...a, ...b.filter(p => !a.some(q => Math.abs(p.lat - q.lat) + Math.abs(p.lon - q.lon) < 0.005 && p.name === q.name))];
+function moreButton() {
+  const li = document.createElement('li'), button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'more';
+  button.textContent = 'Search online for more';
+  button.onclick = () => $('search').requestSubmit();
+  li.append(button);
+  return li;
+}
 $('search').onsubmit = async event => {
   event.preventDefault();
   const text = $('query').value.trim(), id = ++searchId;
@@ -78,8 +116,10 @@ $('search').onsubmit = async event => {
   $('results').replaceChildren();
   startGps();
   try {
-    const places = await searchPlaces(text, here);
+    const [, online] = await Promise.all([loadPlaces(), searchPlaces(text, here).catch(e => e)]);
     if (id !== searchId) return;
+    const known = suggest(text, here, 4), places = online instanceof Error ? known : merge(online, known);
+    if (!places.length && online instanceof Error) throw online;
     note(places.length ? '' : 'Nothing found. Try the area or city, paste a Plus Code from Google Maps, or tap the map.');
     showPlaces(places);
   } catch (e) { if (id === searchId) note(readable(e)); }
